@@ -1,0 +1,6 @@
+@RitehTSBack_HostAddress = http://localhost:5081
+
+GET {{RitehTSBack_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
