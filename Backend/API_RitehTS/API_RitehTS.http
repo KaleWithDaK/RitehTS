@@ -1,6 +1,27 @@
 @RitehTSBack_HostAddress = http://localhost:5081
 
-GET {{RitehTSBack_HostAddress}}/weatherforecast/
-Accept: application/json
+### Sign up (creates a regular user, role "User")
+POST {{RitehTSBack_HostAddress}}/api/auth/signup
+Content-Type: application/json
+
+{
+  "email": "someone@ritehts.local",
+  "username": "someone",
+  "password": "Password123!"
+}
+
+### Log in as a seeded DepartamentLead
+# @name login
+POST {{RitehTSBack_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "it.lead@ritehts.local",
+  "password": "Password123!"
+}
+
+### Current user from the JWT
+GET {{RitehTSBack_HostAddress}}/api/auth/me
+Authorization: Bearer {{login.response.body.accessToken}}
 
 ###
