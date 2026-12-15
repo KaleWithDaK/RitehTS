@@ -74,4 +74,26 @@ public sealed class TicketsController(ITicketService ticketService) : Controller
             _ => Problem(statusCode: StatusCodes.Status500InternalServerError)
         };
     }
+
+    [HttpPatch("{ticketId:guid}/update-state")]
+    [Authorize(Roles = $"{AppRoles.Serviceman},{AppRoles.DepartamentLead}")]
+    [ProducesResponseType<TicketDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TicketDto>> UpdateState(
+        Guid ticketId, UpdateResolveStateRequest request, CancellationToken ct)
+    {
+        var result = await ticketService.UpdateResolveStateAsync(User.GetUserId(), ticketId, request, ct);
+        return result.Error switch
+        {
+            UpdateResolveStateError.None => Ok(result.Ticket),
+            UpdateResolveStateError.TicketNotFound =>
+                Problem("Ticket not found.", statusCode: StatusCodes.Status404NotFound),
+            UpdateResolveStateError.NothingToUpdate =>
+                Problem("You can only update your own resolve, or resolves of servicemen in a departement you lead.",
+                    statusCode: StatusCodes.Status403Forbidden),
+            _ => Problem(statusCode: StatusCodes.Status500InternalServerError)
+        };
+    }
 }

@@ -65,4 +65,15 @@ Content-Type: application/json
 DELETE {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/delete
 Authorization: Bearer {{login.response.body.accessToken}}
 
+### Update a Resolve's state (state: NeedAssistance, Fixed, NotFixed)
+# Serviceman: updates their own Resolve. DepartamentLead: add "servicemanId" for one serviceman,
+# or leave it out to update every Resolve of their departement on the ticket.
+# The ticket is resolved when all its Resolves are Fixed (and reopened otherwise); departement counters follow.
+PATCH {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/update-state
+Authorization: Bearer {{serviceman.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "state": "Fixed"
+}
 ###
