@@ -7,5 +7,6 @@ public interface ITicketRepository
     Task<IReadOnlyList<Ticket>> GetUnresolvedAsync(CancellationToken ct = default);
     Task<Ticket?> GetByIdAsync(Guid ticketId, CancellationToken ct = default);
     void Add(Ticket ticket);
+    Task AddResolveAsync(Resolve resolve, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
 }

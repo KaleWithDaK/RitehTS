@@ -1,4 +1,5 @@
 using API_RitehTS.Extensions;
+using Infrastructure_RitehTS.Contracts.Auth;
 using Infrastructure_RitehTS.Contracts.Interfaces;
 using Infrastructure_RitehTS.Contracts.Tickets;
 using Microsoft.AspNetCore.Authorization;
@@ -27,4 +28,33 @@ public sealed class TicketsController(ITicketService ticketService) : Controller
         var ticket = await ticketService.CreateAsync(User.GetUserId(), request, ct);
         return StatusCode(StatusCodes.Status201Created, ticket);
     }
+
+    [HttpPost("{ticketId:guid}/assign-serviceman")]
+    [Authorize(Roles = AppRoles.DepartamentLead)]
+    [ProducesResponseType<TicketDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TicketDto>> AssignServiceman(
+        Guid ticketId, AssignServicemanRequest request, CancellationToken ct)
+    {
+        var result = await ticketService.AssignServicemanAsync(User.GetUserId(), ticketId, request, ct);
+        return result.Error switch
+        {
+            AssignServicemanError.None => StatusCode(StatusCodes.Status201Created, result.Ticket),
+            AssignServicemanError.TicketNotFound =>
+                Problem("Ticket not found.", statusCode: StatusCodes.Status404NotFound),
+            AssignServicemanError.TicketAlreadyResolved =>
+                Problem("Ticket is already resolved.", statusCode: StatusCodes.Status409Conflict),
+            AssignServicemanError.ServicemanNotFound =>
+                Problem("No serviceman with that id.", statusCode: StatusCodes.Status404NotFound),
+            AssignServicemanError.ServicemanNotInYourDepartement =>
+                Problem("You can only assign servicemen from a departement you lead.", statusCode: StatusCodes.Status403Forbidden),
+            AssignServicemanError.AlreadyAssigned =>
+                Problem("This serviceman is already assigned to the ticket.", statusCode: StatusCodes.Status409Conflict),
+            _ => Problem(statusCode: StatusCodes.Status500InternalServerError)
+        };
+    }
+
 }

@@ -1,4 +1,6 @@
 @RitehTSBack_HostAddress = http://localhost:5081
+@ticketId = 00000000-0000-0000-0000-000000000000
+@servicemanId = 00000000-0000-0000-0000-000000000000
 
 ### Sign up (creates a regular user, role "User")
 POST {{RitehTSBack_HostAddress}}/api/auth/signup
@@ -46,6 +48,17 @@ Content-Type: application/json
 {
   "ticketName": "Projector not working in room 101",
   "ticketBody": "The projector turns on but shows no image."
+}
+
+### Assign a serviceman to a ticket (DepartamentLead of the serviceman's departement only)
+# Uses the it_lead login above; take ids from GET /api/tickets/unresolved and the Role table.
+POST {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/assign-serviceman
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "servicemanId": "{{servicemanId}}",
+  "importance": "Urgent"
 }
 
 ###

@@ -1,3 +1,5 @@
+using Identity_RitehTS.Entities;
+using Identity_RitehTS.Interfaces;
 using Infrastructure_RitehTS.Contracts.Interfaces;
 using Infrastructure_RitehTS.Contracts.Tickets;
 using Ticket_RitehTS.Entities;
@@ -5,7 +7,7 @@ using Ticket_RitehTS.Interfaces;
 
 namespace Infrastructure_RitehTS.Services;
 
-public sealed class TicketService(ITicketRepository tickets, TimeProvider timeProvider) : ITicketService
+public sealed class TicketService(ITicketRepository tickets, IRoleRepository roles, TimeProvider timeProvider) : ITicketService
 {
     public async Task<IReadOnlyList<TicketDto>> GetUnresolvedAsync(CancellationToken ct = default)
     {
@@ -28,6 +30,42 @@ public sealed class TicketService(ITicketRepository tickets, TimeProvider timePr
 
         var created = await tickets.GetByIdAsync(ticket.TicketId, ct);
         return ToDto(created!);
+    }
+
+    public async Task<AssignServicemanResult> AssignServicemanAsync(
+        Guid leadId, Guid ticketId, AssignServicemanRequest request, CancellationToken ct = default)
+    {
+        var ticket = await tickets.GetByIdAsync(ticketId, ct);
+        if (ticket is null)
+            return AssignServicemanResult.Fail(AssignServicemanError.TicketNotFound);
+        if (ticket.ResolvedAt is not null)
+            return AssignServicemanResult.Fail(AssignServicemanError.TicketAlreadyResolved);
+
+        var servicemanId = request.ServicemanId!.Value;
+        var servicemanDepartements = await roles.GetDepartementIdsAsync(servicemanId, RoleType.Serviceman, ct);
+        if (servicemanDepartements.Count == 0)
+            return AssignServicemanResult.Fail(AssignServicemanError.ServicemanNotFound);
+
+        // The lead may only assign servicemen from a departement they lead.
+        var leadDepartements = await roles.GetDepartementIdsAsync(leadId, RoleType.DepartamentLead, ct);
+        var departementId = servicemanDepartements.Intersect(leadDepartements).Cast<Guid?>().FirstOrDefault();
+        if (departementId is null)
+            return AssignServicemanResult.Fail(AssignServicemanError.ServicemanNotInYourDepartement);
+
+        if (ticket.Resolves.Any(r => r.UserId == servicemanId))
+            return AssignServicemanResult.Fail(AssignServicemanError.AlreadyAssigned);
+
+        await tickets.AddResolveAsync(new Resolve
+        {
+            TicketId = ticketId,
+            UserId = servicemanId,
+            DepartementId = departementId.Value,
+            Importance = request.Importance!.Value,
+            State = ResolveState.NotFixed
+        }, ct);
+
+        var updated = await tickets.GetByIdAsync(ticketId, ct);
+        return AssignServicemanResult.Success(ToDto(updated!));
     }
 
     private static TicketDto ToDto(Ticket t) =>
