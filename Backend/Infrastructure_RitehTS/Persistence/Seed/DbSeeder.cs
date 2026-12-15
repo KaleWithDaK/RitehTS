@@ -14,12 +14,11 @@ public static class DbSeeder
 
     private sealed record SeedUser(string Username, string Email, RoleType? Role = null, string? Departement = null);
 
-    private sealed record SeedResolve(string Serviceman, ResolveState State);
+    private sealed record SeedResolve(string Serviceman, Importance Importance, ResolveState State);
 
     private sealed record SeedTicket(
         string Name,
         string Body,
-        Importance Importance,
         string CreatedBy,
         int CreatedHoursAgo,
         int? ResolvedHoursAgo,
@@ -50,24 +49,27 @@ public static class DbSeeder
     [
         new("Wi-Fi down in lecture hall A",
             "No devices can connect to the Wi-Fi in lecture hall A since this morning. A lecture with 120 students starts at 10:00.",
-            Importance.AsSoonAsPossible, "user1", 3, null,
-            [new("it_serviceman1", ResolveState.NeedAssistance), new("it_serviceman2", ResolveState.NeedAssistance)]),
+            "user1", 3, null,
+            [
+                new("it_serviceman1", Importance.AsSoonAsPossible, ResolveState.NeedAssistance),
+                new("it_serviceman2", Importance.AsSoonAsPossible, ResolveState.NeedAssistance)
+            ]),
         new("Broken chair in room 204",
             "One of the chairs in the second row of room 204 has a cracked leg and is unsafe to sit on.",
-            Importance.NotUrgent, "user2", 30, null,
-            [new("facilities_serviceman", ResolveState.NotFixed)]),
+            "user2", 30, null,
+            [new("facilities_serviceman", Importance.NotUrgent, ResolveState.NotFixed)]),
         new("Flickering lights in corridor B",
             "The ceiling lights near the stairs in corridor B keep flickering, which makes the corridor hard to walk through in the evening.",
-            Importance.Urgent, "user3", 8, null,
+            "user3", 8, null,
             []),
         new("Printer jam in the library",
             "The main printer in the library jams on every print job.",
-            Importance.NotUrgent, "user1", 72, 48,
-            [new("it_serviceman1", ResolveState.Fixed)]),
+            "user1", 72, 48,
+            [new("it_serviceman1", Importance.NotUrgent, ResolveState.Fixed)]),
         new("Sparking power outlet in lab 3",
             "The power outlet next to the window in lab 3 sparked when a laptop charger was plugged in.",
-            Importance.AsSoonAsPossible, "user2", 50, 46,
-            [new("electrical_serviceman", ResolveState.Fixed)])
+            "user2", 50, 46,
+            [new("electrical_serviceman", Importance.AsSoonAsPossible, ResolveState.Fixed)])
     ];
 
     public static async Task MigrateAndSeedAsync(IServiceProvider services, CancellationToken ct = default)
@@ -130,7 +132,6 @@ public static class DbSeeder
                 UserId = users[seed.CreatedBy].UserId,
                 TicketName = seed.Name,
                 TicketBody = seed.Body,
-                Importance = seed.Importance,
                 CreatedAt = now.AddHours(-seed.CreatedHoursAgo),
                 ResolvedAt = seed.ResolvedHoursAgo is { } hours ? now.AddHours(-hours) : null
             };
@@ -142,6 +143,7 @@ public static class DbSeeder
                 {
                     UserId = serviceman.UserId,
                     DepartementId = serviceman.DepartementId,
+                    Importance = resolve.Importance,
                     State = resolve.State
                 });
             }

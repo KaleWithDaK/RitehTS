@@ -10,7 +10,10 @@ public sealed class TicketRepository(AppDbContext db) : ITicketRepository
     public async Task<IReadOnlyList<Ticket>> GetUnresolvedAsync(CancellationToken ct = default) =>
         await WithDetails()
             .Where(t => t.ResolvedAt == null)
-            .OrderBy(t => t.Importance == Importance.AsSoonAsPossible ? 0 : t.Importance == Importance.Urgent ? 1 : 2)
+            // Most important Resolve first; tickets nobody is assigned to yet come last.
+            .OrderBy(t => t.Resolves
+                .Select(r => r.Importance == Importance.AsSoonAsPossible ? 0 : r.Importance == Importance.Urgent ? 1 : 2)
+                .Min(rank => (int?)rank) ?? 3)
             .ThenBy(t => t.CreatedAt)
             .ToListAsync(ct);
 

@@ -15,6 +15,10 @@ public sealed class ResolveConfiguration : IEntityTypeConfiguration<Resolve>
         builder.Property(r => r.TicketId).HasColumnName("Ticket_ID");
         builder.Property(r => r.DepartementId).HasColumnName("Departement_ID");
         builder.Property(r => r.UserId).HasColumnName("User_ID");
+        builder.Property(r => r.Importance)
+            .HasColumnName("Importance")
+            .HasConversion<string>()
+            .HasMaxLength(32);
         builder.Property(r => r.State)
             .HasColumnName("State")
             .HasConversion<string>()

@@ -38,15 +38,14 @@ Content-Type: application/json
 GET {{RitehTSBack_HostAddress}}/api/tickets/unresolved
 Authorization: Bearer {{serviceman.response.body.accessToken}}
 
-### Create a ticket (any logged-in user; importance: NotUrgent, Urgent, AsSoonAsPossible)
+### Create a ticket (any logged-in user)
 POST {{RitehTSBack_HostAddress}}/api/tickets
 Authorization: Bearer {{login.response.body.accessToken}}
 Content-Type: application/json
 
 {
   "ticketName": "Projector not working in room 101",
-  "ticketBody": "The projector turns on but shows no image.",
-  "importance": "Urgent"
+  "ticketBody": "The projector turns on but shows no image."
 }
 
 ###

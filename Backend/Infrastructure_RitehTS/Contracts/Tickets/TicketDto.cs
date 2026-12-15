@@ -6,7 +6,6 @@ public sealed record TicketDto(
     Guid Id,
     string TicketName,
     string TicketBody,
-    Importance Importance,
     DateTime CreatedAt,
     TicketUserDto CreatedBy,
     IReadOnlyList<ResolveDto> Resolves);
@@ -18,4 +17,5 @@ public sealed record ResolveDto(
     TicketUserDto Serviceman,
     Guid DepartementId,
     string DepartementName,
+    Importance Importance,
     ResolveState State);
