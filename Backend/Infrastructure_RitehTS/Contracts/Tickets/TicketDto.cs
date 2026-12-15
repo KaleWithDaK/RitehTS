@@ -7,6 +7,7 @@ public sealed record TicketDto(
     string TicketName,
     string TicketBody,
     DateTime CreatedAt,
+    DateTime? ResolvedAt,
     TicketUserDto CreatedBy,
     IReadOnlyList<ResolveDto> Resolves);
 

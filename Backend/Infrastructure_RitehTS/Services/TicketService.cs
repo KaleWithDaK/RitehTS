@@ -90,6 +90,7 @@ public sealed class TicketService(ITicketRepository tickets, IRoleRepository rol
             t.TicketName,
             t.TicketBody,
             t.CreatedAt,
+            t.ResolvedAt,
             new TicketUserDto(t.User.UserId, t.User.Username),
             t.Resolves
                 .Select(r => new ResolveDto(
