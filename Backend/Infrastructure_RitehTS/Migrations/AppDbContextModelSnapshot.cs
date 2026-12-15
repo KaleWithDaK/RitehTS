@@ -131,6 +131,86 @@ namespace Infrastructure_RitehTS.Migrations
                     b.ToTable("User", (string)null);
                 });
 
+            modelBuilder.Entity("Ticket_RitehTS.Entities.Resolve", b =>
+                {
+                    b.Property<Guid>("ResolveId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Resolve_ID");
+
+                    b.Property<Guid>("DepartementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("Departement_ID");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("State");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("Ticket_ID");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("User_ID");
+
+                    b.HasKey("ResolveId");
+
+                    b.HasIndex("TicketId", "UserId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "DepartementId");
+
+                    b.ToTable("Resolve", (string)null);
+                });
+
+            modelBuilder.Entity("Ticket_RitehTS.Entities.Ticket", b =>
+                {
+                    b.Property<Guid>("TicketId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Ticket_ID");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("CreatedAt");
+
+                    b.Property<string>("Importance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("Importance");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ResolvedAt");
+
+                    b.Property<string>("TicketBody")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("TicketBody");
+
+                    b.Property<string>("TicketName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("TicketName");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("User_ID");
+
+                    b.HasKey("TicketId");
+
+                    b.HasIndex("ResolvedAt");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Ticket", (string)null);
+                });
+
             modelBuilder.Entity("Identity_RitehTS.Entities.Role", b =>
                 {
                     b.HasOne("Identity_RitehTS.Entities.Departement", "Departement")
@@ -150,6 +230,37 @@ namespace Infrastructure_RitehTS.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Ticket_RitehTS.Entities.Resolve", b =>
+                {
+                    b.HasOne("Ticket_RitehTS.Entities.Ticket", "Ticket")
+                        .WithMany("Resolves")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Identity_RitehTS.Entities.Role", "Serviceman")
+                        .WithMany()
+                        .HasForeignKey("UserId", "DepartementId")
+                        .HasPrincipalKey("UserId", "DepartementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Serviceman");
+
+                    b.Navigation("Ticket");
+                });
+
+            modelBuilder.Entity("Ticket_RitehTS.Entities.Ticket", b =>
+                {
+                    b.HasOne("Identity_RitehTS.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Identity_RitehTS.Entities.Departement", b =>
                 {
                     b.Navigation("Roles");
@@ -158,6 +269,11 @@ namespace Infrastructure_RitehTS.Migrations
             modelBuilder.Entity("Identity_RitehTS.Entities.User", b =>
                 {
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Ticket_RitehTS.Entities.Ticket", b =>
+                {
+                    b.Navigation("Resolves");
                 });
 #pragma warning restore 612, 618
         }

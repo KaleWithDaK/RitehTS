@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Identity_RitehTS\Identity_RitehTS.csproj" />
+    <ProjectReference Include="..\Ticket_RitehTS\Ticket_RitehTS.csproj" />
   </ItemGroup>
 
 </Project>
