@@ -2,6 +2,7 @@ using Identity_RitehTS.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Ticket_RitehTS.Entities;
 
 namespace Infrastructure_RitehTS.Persistence.Seed;
 
@@ -12,6 +13,16 @@ public static class DbSeeder
     private sealed record SeedDepartement(string Name, string Email);
 
     private sealed record SeedUser(string Username, string Email, RoleType? Role = null, string? Departement = null);
+
+    private sealed record SeedResolve(string Serviceman, Importance Importance, ResolveState State);
+
+    private sealed record SeedTicket(
+        string Name,
+        string Body,
+        string CreatedBy,
+        int CreatedHoursAgo,
+        int? ResolvedHoursAgo,
+        SeedResolve[] Resolves);
 
     private static readonly SeedDepartement[] Departements =
     [
@@ -32,6 +43,33 @@ public static class DbSeeder
         new("user1", "user1@ritehts.local"),
         new("user2", "user2@ritehts.local"),
         new("user3", "user3@ritehts.local")
+    ];
+
+    private static readonly SeedTicket[] Tickets =
+    [
+        new("Wi-Fi down in lecture hall A",
+            "No devices can connect to the Wi-Fi in lecture hall A since this morning. A lecture with 120 students starts at 10:00.",
+            "user1", 3, null,
+            [
+                new("it_serviceman1", Importance.AsSoonAsPossible, ResolveState.NeedAssistance),
+                new("it_serviceman2", Importance.AsSoonAsPossible, ResolveState.NeedAssistance)
+            ]),
+        new("Broken chair in room 204",
+            "One of the chairs in the second row of room 204 has a cracked leg and is unsafe to sit on.",
+            "user2", 30, null,
+            [new("facilities_serviceman", Importance.NotUrgent, ResolveState.NotFixed)]),
+        new("Flickering lights in corridor B",
+            "The ceiling lights near the stairs in corridor B keep flickering, which makes the corridor hard to walk through in the evening.",
+            "user3", 8, null,
+            []),
+        new("Printer jam in the library",
+            "The main printer in the library jams on every print job.",
+            "user1", 72, 48,
+            [new("it_serviceman1", Importance.NotUrgent, ResolveState.Fixed)]),
+        new("Sparking power outlet in lab 3",
+            "The power outlet next to the window in lab 3 sparked when a laptop charger was plugged in.",
+            "user2", 50, 46,
+            [new("electrical_serviceman", Importance.AsSoonAsPossible, ResolveState.Fixed)])
     ];
 
     public static async Task MigrateAndSeedAsync(IServiceProvider services, CancellationToken ct = default)
@@ -71,6 +109,59 @@ public static class DbSeeder
             var departement = departements[seed.Departement!];
             if (!user.Roles.Any(r => r.Departement == departement))
                 user.Roles.Add(new Role { RoleType = roleType, Departement = departement });
+        }
+
+        await db.SaveChangesAsync(ct);
+
+        await SeedTicketsAsync(db, ct);
+        await UpdateDepartementCountersAsync(db, ct);
+    }
+
+    private static async Task SeedTicketsAsync(AppDbContext db, CancellationToken ct)
+    {
+        var users = await db.Users.Include(u => u.Roles).ToDictionaryAsync(u => u.Username, ct);
+        var now = DateTime.UtcNow;
+
+        foreach (var seed in Tickets)
+        {
+            if (await db.Tickets.AnyAsync(t => t.TicketName == seed.Name, ct))
+                continue;
+
+            var ticket = new Ticket
+            {
+                UserId = users[seed.CreatedBy].UserId,
+                TicketName = seed.Name,
+                TicketBody = seed.Body,
+                CreatedAt = now.AddHours(-seed.CreatedHoursAgo),
+                ResolvedAt = seed.ResolvedHoursAgo is { } hours ? now.AddHours(-hours) : null
+            };
+
+            foreach (var resolve in seed.Resolves)
+            {
+                var serviceman = users[resolve.Serviceman].Roles.Single(r => r.RoleType == RoleType.Serviceman);
+                ticket.Resolves.Add(new Resolve
+                {
+                    UserId = serviceman.UserId,
+                    DepartementId = serviceman.DepartementId,
+                    Importance = resolve.Importance,
+                    State = resolve.State
+                });
+            }
+
+            db.Tickets.Add(ticket);
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    // A ticket counts towards every departement that has a Resolve row on it.
+    private static async Task UpdateDepartementCountersAsync(AppDbContext db, CancellationToken ct)
+    {
+        foreach (var departement in await db.Departements.ToListAsync(ct))
+        {
+            var tickets = db.Tickets.Where(t => t.Resolves.Any(r => r.DepartementId == departement.DepartementId));
+            departement.UnresolvedTicketAmount = await tickets.CountAsync(t => t.ResolvedAt == null, ct);
+            departement.ResolvedTicketAmount = await tickets.CountAsync(t => t.ResolvedAt != null, ct);
         }
 
         await db.SaveChangesAsync(ct);

@@ -1,4 +1,6 @@
 @RitehTSBack_HostAddress = http://localhost:5081
+@ticketId = 00000000-0000-0000-0000-000000000000
+@servicemanId = 00000000-0000-0000-0000-000000000000
 
 ### Sign up (creates a regular user, role "User")
 POST {{RitehTSBack_HostAddress}}/api/auth/signup
@@ -22,6 +24,45 @@ Content-Type: application/json
 
 ### Current user from the JWT
 GET {{RitehTSBack_HostAddress}}/api/auth/me
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Log in as a seeded Serviceman
+# @name serviceman
+POST {{RitehTSBack_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "it.serviceman1@ritehts.local",
+  "password": "Password123!"
+}
+
+### All unresolved tickets (any logged-in user)
+GET {{RitehTSBack_HostAddress}}/api/tickets/unresolved
+Authorization: Bearer {{serviceman.response.body.accessToken}}
+
+### Create a ticket (any logged-in user)
+POST {{RitehTSBack_HostAddress}}/api/tickets
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "ticketName": "Projector not working in room 101",
+  "ticketBody": "The projector turns on but shows no image."
+}
+
+### Assign a serviceman to a ticket (DepartamentLead of the serviceman's departement only)
+# Uses the it_lead login above; take ids from GET /api/tickets/unresolved and the Role table.
+POST {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/assign-serviceman
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "servicemanId": "{{servicemanId}}",
+  "importance": "Urgent"
+}
+
+### Delete a ticket (DepartamentLead; every Resolve on the ticket must be in a departement they lead)
+DELETE {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/delete
 Authorization: Bearer {{login.response.body.accessToken}}
 
 ###

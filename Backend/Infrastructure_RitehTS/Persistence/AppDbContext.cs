@@ -1,5 +1,6 @@
 using Identity_RitehTS.Entities;
 using Microsoft.EntityFrameworkCore;
+using Ticket_RitehTS.Entities;
 
 namespace Infrastructure_RitehTS.Persistence;
 
@@ -8,6 +9,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<User> Users => Set<User>();
     public DbSet<Departement> Departements => Set<Departement>();
     public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<Resolve> Resolves => Set<Resolve>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

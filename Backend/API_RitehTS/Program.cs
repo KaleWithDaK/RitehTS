@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using API_RitehTS.Extensions;
 using Infrastructure_RitehTS;
 using Infrastructure_RitehTS.Persistence.Seed;
@@ -6,7 +7,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddJwtAuthentication();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApiWithBearer();
 
