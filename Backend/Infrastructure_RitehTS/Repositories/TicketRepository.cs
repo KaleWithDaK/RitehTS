@@ -74,6 +74,45 @@ public sealed class TicketRepository(AppDbContext db) : ITicketRepository
         return true;
     }
 
+    // Sets the state of the given Resolves. A ticket is resolved exactly when all its Resolves are Fixed:
+    // when that becomes true the ticket gets ResolvedAt and moves from unresolved to resolved on each involved
+    // departement's counters; when a resolved ticket gets a non-Fixed Resolve again it is reopened and moves back.
+    public async Task UpdateResolveStatesAsync(
+        Guid ticketId, IReadOnlyCollection<Guid> resolveIds, ResolveState state, DateTime now, CancellationToken ct = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // Lock the ticket row so concurrent updates on the same ticket are handled one after the other.
+        var ticket = await db.Tickets
+            .FromSql($"""SELECT * FROM "Ticket" WHERE "Ticket_ID" = {ticketId} FOR UPDATE""")
+            .SingleAsync(ct);
+
+        await db.Resolves
+            .Where(r => r.TicketId == ticketId && resolveIds.Contains(r.ResolveId))
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.State, state), ct);
+
+        var allFixed = !await db.Resolves.AnyAsync(r => r.TicketId == ticketId && r.State != ResolveState.Fixed, ct);
+        var wasResolved = ticket.ResolvedAt is not null;
+
+        if (allFixed != wasResolved)
+        {
+            ticket.ResolvedAt = allFixed ? now : null;
+            await db.SaveChangesAsync(ct);
+
+            var departements = db.Departements.Where(d => db.Resolves.Any(r => r.TicketId == ticketId && r.DepartementId == d.DepartementId));
+            if (allFixed)
+                await departements.ExecuteUpdateAsync(s => s
+                    .SetProperty(d => d.ResolvedTicketAmount, d => d.ResolvedTicketAmount + 1)
+                    .SetProperty(d => d.UnresolvedTicketAmount, d => d.UnresolvedTicketAmount > 0 ? d.UnresolvedTicketAmount - 1 : 0), ct);
+            else
+                await departements.ExecuteUpdateAsync(s => s
+                    .SetProperty(d => d.UnresolvedTicketAmount, d => d.UnresolvedTicketAmount + 1)
+                    .SetProperty(d => d.ResolvedTicketAmount, d => d.ResolvedTicketAmount > 0 ? d.ResolvedTicketAmount - 1 : 0), ct);
+        }
+
+        await transaction.CommitAsync(ct);
+    }
+
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
     private IQueryable<Ticket> WithDetails() =>

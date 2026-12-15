@@ -84,12 +84,39 @@ public sealed class TicketService(ITicketRepository tickets, IRoleRepository rol
             : DeleteTicketResult.TicketNotFound;
     }
 
+    public async Task<UpdateResolveStateResult> UpdateResolveStateAsync(
+        Guid callerId, Guid ticketId, UpdateResolveStateRequest request, CancellationToken ct = default)
+    {
+        var ticket = await tickets.GetByIdAsync(ticketId, ct);
+        if (ticket is null)
+            return UpdateResolveStateResult.Fail(UpdateResolveStateError.TicketNotFound);
+
+        // A lead may update Resolves in departements they lead (one serviceman's, or all of them);
+        // a serviceman may only update their own Resolve.
+        var leadDepartements = await roles.GetDepartementIdsAsync(callerId, RoleType.DepartamentLead, ct);
+        var targets = leadDepartements.Count > 0
+            ? ticket.Resolves.Where(r => leadDepartements.Contains(r.DepartementId)
+                                         && (request.ServicemanId is null || r.UserId == request.ServicemanId))
+            : ticket.Resolves.Where(r => r.UserId == callerId
+                                         && (request.ServicemanId is null || request.ServicemanId == callerId));
+
+        var resolveIds = targets.Select(r => r.ResolveId).ToList();
+        if (resolveIds.Count == 0)
+            return UpdateResolveStateResult.Fail(UpdateResolveStateError.NothingToUpdate);
+
+        await tickets.UpdateResolveStatesAsync(ticketId, resolveIds, request.State!.Value, timeProvider.GetUtcNow().UtcDateTime, ct);
+
+        var updated = await tickets.GetByIdAsync(ticketId, ct);
+        return UpdateResolveStateResult.Success(ToDto(updated!));
+    }
+
     private static TicketDto ToDto(Ticket t) =>
         new(
             t.TicketId,
             t.TicketName,
             t.TicketBody,
             t.CreatedAt,
+            t.ResolvedAt,
             new TicketUserDto(t.User.UserId, t.User.Username),
             t.Resolves
                 .Select(r => new ResolveDto(
