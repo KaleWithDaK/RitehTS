@@ -8,5 +8,6 @@ public interface ITicketRepository
     Task<Ticket?> GetByIdAsync(Guid ticketId, CancellationToken ct = default);
     void Add(Ticket ticket);
     Task AddResolveAsync(Resolve resolve, CancellationToken ct = default);
+    Task<bool> DeleteAsync(Guid ticketId, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
 }

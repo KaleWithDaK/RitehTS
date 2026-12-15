@@ -57,4 +57,21 @@ public sealed class TicketsController(ITicketService ticketService) : Controller
         };
     }
 
+    [HttpDelete("{ticketId:guid}/delete")]
+    [Authorize(Roles = AppRoles.DepartamentLead)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(Guid ticketId, CancellationToken ct)
+    {
+        return await ticketService.DeleteAsync(User.GetUserId(), ticketId, ct) switch
+        {
+            DeleteTicketResult.Deleted => NoContent(),
+            DeleteTicketResult.TicketNotFound =>
+                Problem("Ticket not found.", statusCode: StatusCodes.Status404NotFound),
+            DeleteTicketResult.NotYourDepartement =>
+                Problem("You can only delete tickets that belong to your departement only.", statusCode: StatusCodes.Status403Forbidden),
+            _ => Problem(statusCode: StatusCodes.Status500InternalServerError)
+        };
+    }
 }

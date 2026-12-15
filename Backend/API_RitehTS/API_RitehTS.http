@@ -61,4 +61,8 @@ Content-Type: application/json
   "importance": "Urgent"
 }
 
+### Delete a ticket (DepartamentLead; every Resolve on the ticket must be in a departement they lead)
+DELETE {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/delete
+Authorization: Bearer {{login.response.body.accessToken}}
+
 ###

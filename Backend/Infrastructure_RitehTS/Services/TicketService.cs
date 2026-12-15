@@ -68,6 +68,22 @@ public sealed class TicketService(ITicketRepository tickets, IRoleRepository rol
         return AssignServicemanResult.Success(ToDto(updated!));
     }
 
+    public async Task<DeleteTicketResult> DeleteAsync(Guid leadId, Guid ticketId, CancellationToken ct = default)
+    {
+        var ticket = await tickets.GetByIdAsync(ticketId, ct);
+        if (ticket is null)
+            return DeleteTicketResult.TicketNotFound;
+            
+        var leadDepartements = await roles.GetDepartementIdsAsync(leadId, RoleType.DepartamentLead, ct);
+        var ticketDepartements = ticket.Resolves.Select(r => r.DepartementId).Distinct().ToList();
+        if (ticketDepartements.Count == 0 || !ticketDepartements.All(leadDepartements.Contains))
+            return DeleteTicketResult.NotYourDepartement;
+
+        return await tickets.DeleteAsync(ticketId, ct)
+            ? DeleteTicketResult.Deleted
+            : DeleteTicketResult.TicketNotFound;
+    }
+
     private static TicketDto ToDto(Ticket t) =>
         new(
             t.TicketId,

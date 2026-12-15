@@ -44,6 +44,36 @@ public sealed class TicketRepository(AppDbContext db) : ITicketRepository
         await transaction.CommitAsync(ct);
     }
 
+    // Deletes the ticket (its Resolves cascade) and takes it off the counters of every departement working on it.
+    public async Task<bool> DeleteAsync(Guid ticketId, CancellationToken ct = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        var ticket = await db.Tickets
+            .Where(t => t.TicketId == ticketId)
+            .Select(t => new
+            {
+                IsResolved = t.ResolvedAt != null,
+                DepartementIds = t.Resolves.Select(r => r.DepartementId).Distinct().ToList()
+            })
+            .FirstOrDefaultAsync(ct);
+        if (ticket is null)
+            return false;
+
+        var departements = db.Departements.Where(d => ticket.DepartementIds.Contains(d.DepartementId));
+        if (ticket.IsResolved)
+            await departements.ExecuteUpdateAsync(s => s.SetProperty(
+                d => d.ResolvedTicketAmount, d => d.ResolvedTicketAmount > 0 ? d.ResolvedTicketAmount - 1 : 0), ct);
+        else
+            await departements.ExecuteUpdateAsync(s => s.SetProperty(
+                d => d.UnresolvedTicketAmount, d => d.UnresolvedTicketAmount > 0 ? d.UnresolvedTicketAmount - 1 : 0), ct);
+
+        await db.Tickets.Where(t => t.TicketId == ticketId).ExecuteDeleteAsync(ct);
+
+        await transaction.CommitAsync(ct);
+        return true;
+    }
+
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
     private IQueryable<Ticket> WithDetails() =>
