@@ -1,3 +1,4 @@
+using API_RitehTS.Extensions;
 using Infrastructure_RitehTS.Contracts.Auth;
 using Infrastructure_RitehTS.Contracts.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -44,7 +45,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     public ActionResult<UserDto> Me()
     {
         return new UserDto(
-            Guid.Parse(User.FindFirst(JwtRegisteredClaimNames.Sub)!.Value),
+            User.GetUserId(),
             User.FindFirst(JwtRegisteredClaimNames.Email)!.Value,
             User.FindFirst(JwtRegisteredClaimNames.UniqueName)!.Value,
             User.FindAll(AppClaims.Role).Select(c => c.Value).ToList(),

@@ -24,4 +24,29 @@ Content-Type: application/json
 GET {{RitehTSBack_HostAddress}}/api/auth/me
 Authorization: Bearer {{login.response.body.accessToken}}
 
+### Log in as a seeded Serviceman
+# @name serviceman
+POST {{RitehTSBack_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "it.serviceman1@ritehts.local",
+  "password": "Password123!"
+}
+
+### All unresolved tickets (any logged-in user)
+GET {{RitehTSBack_HostAddress}}/api/tickets/unresolved
+Authorization: Bearer {{serviceman.response.body.accessToken}}
+
+### Create a ticket (any logged-in user; importance: NotUrgent, Urgent, AsSoonAsPossible)
+POST {{RitehTSBack_HostAddress}}/api/tickets
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "ticketName": "Projector not working in room 101",
+  "ticketBody": "The projector turns on but shows no image.",
+  "importance": "Urgent"
+}
+
 ###
