@@ -11,6 +11,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<Resolve> Resolves => Set<Resolve>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Location> Locations => Set<Location>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

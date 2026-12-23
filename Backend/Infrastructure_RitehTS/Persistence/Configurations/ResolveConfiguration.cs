@@ -24,6 +24,11 @@ public sealed class ResolveConfiguration : IEntityTypeConfiguration<Resolve>
             .HasConversion<string>()
             .HasMaxLength(32);
 
+        builder.Property(r => r.EstimatedHours).HasColumnName("EstimatedHours").HasPrecision(6, 2);
+        builder.Property(r => r.HoursSpent).HasColumnName("HoursSpent").HasPrecision(6, 2);
+        builder.Property(r => r.Deadline).HasColumnName("Deadline");
+        builder.Property(r => r.Note).HasColumnName("Note").HasMaxLength(2000);
+
         builder.HasOne(r => r.Ticket)
             .WithMany(t => t.Resolves)
             .HasForeignKey(r => r.TicketId)
