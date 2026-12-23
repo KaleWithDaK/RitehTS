@@ -12,6 +12,8 @@ public sealed class AppRolesTests
     {
         Assert.AreEqual("DepartamentLead", AppRoles.DepartamentLead);
         Assert.AreEqual("Serviceman", AppRoles.Serviceman);
+        Assert.AreEqual("SuperAdmin", AppRoles.SuperAdmin);
+        Assert.AreEqual("InstitutionHead", AppRoles.InstitutionHead);
         Assert.AreEqual("User", AppRoles.User);
     }
 
@@ -21,6 +23,17 @@ public sealed class AppRolesTests
         var roles = AppRoles.For(TestData.NewUser("user1"));
 
         CollectionAssert.AreEqual(new[] { AppRoles.User }, roles.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(SystemRole.SuperAdmin, "SuperAdmin", DisplayName = "Super admin")]
+    [DataRow(SystemRole.InstitutionHead, "InstitutionHead", DisplayName = "Institution head")]
+    public void For_SystemRole_ReplacesRegularUserRole(SystemRole systemRole, string expected)
+    {
+        var user = TestData.NewUser("management");
+        user.SystemRole = systemRole;
+
+        CollectionAssert.AreEqual(new[] { expected }, AppRoles.For(user).ToArray());
     }
 
     [TestMethod]

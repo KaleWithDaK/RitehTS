@@ -12,4 +12,10 @@ public sealed class RoleRepository(AppDbContext db) : IRoleRepository
             .Where(r => r.UserId == userId && r.RoleType == roleType && r.User.DeletedAt == null)
             .Select(r => r.DepartementId)
             .ToListAsync(ct);
+
+    public Task<SystemRole?> GetSystemRoleAsync(Guid userId, CancellationToken ct = default) =>
+        db.Users
+            .Where(u => u.UserId == userId && u.DeletedAt == null)
+            .Select(u => u.SystemRole)
+            .FirstOrDefaultAsync(ct);
 }
