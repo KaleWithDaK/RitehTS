@@ -36,44 +36,67 @@ Content-Type: application/json
   "password": "Password123!"
 }
 
-### All unresolved tickets (any logged-in user)
-GET {{RitehTSBack_HostAddress}}/api/tickets/unresolved
-Authorization: Bearer {{serviceman.response.body.accessToken}}
-
-### Create a ticket (any logged-in user)
-POST {{RitehTSBack_HostAddress}}/api/tickets
-Authorization: Bearer {{login.response.body.accessToken}}
+### Log in as the seeded SuperAdmin
+# @name superadmin
+POST {{RitehTSBack_HostAddress}}/api/auth/login
 Content-Type: application/json
 
 {
-  "ticketName": "Projector not working in room 101",
-  "ticketBody": "The projector turns on but shows no image."
+  "email": "super.admin@ritehts.local",
+  "password": "Password123!"
 }
 
-### Assign a serviceman to a ticket (DepartamentLead of the serviceman's departement only)
-# Uses the it_lead login above; take ids from GET /api/tickets/unresolved and the Role table.
+### Tickets you may see
+# Everyone: tickets they opened, reported or worked on. DepartamentLead: also those of their departement.
+# SuperAdmin and InstitutionHead: all. Every parameter is optional; status can be repeated.
+GET {{RitehTSBack_HostAddress}}/api/tickets?status=Open&status=Received&status=InProgress&page=1&pageSize=20
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Create a ticket (any logged-in user)
+# The category (here the seeded Lecture hall / Projector) decides the departement. For a departement without
+# categories send "departementId" instead. Optional: "locationId" (here P5), "parentTicketId",
+# and for leads "reportedByUserId".
+POST {{RitehTSBack_HostAddress}}/api/tickets/create-ticket
+Authorization: Bearer {{serviceman.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "ticketName": "Projector is too dim",
+  "ticketBody": "Students cannot read the slides.",
+  "categoryId": "c0000000-0000-0000-0000-000000000031",
+  "locationId": "10000000-0000-0000-0000-000000000003"
+}
+
+### Assign servicemen to a ticket (DepartamentLead of the ticket's departement only)
+# Servicemen who are already on the ticket are reassigned with the new values.
+# "estimatedHours" (per serviceman) and "deadline" are optional.
 POST {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/assign-serviceman
 Authorization: Bearer {{login.response.body.accessToken}}
 Content-Type: application/json
 
 {
-  "servicemanId": "{{servicemanId}}",
-  "importance": "Urgent"
+  "servicemanIds": ["{{servicemanId}}"],
+  "importance": "Urgent",
+  "estimatedHours": 2,
+  "deadline": "2030-01-31T12:00:00Z"
 }
 
-### Delete a ticket (DepartamentLead; every Resolve on the ticket must be in a departement they lead)
-DELETE {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/delete
-Authorization: Bearer {{login.response.body.accessToken}}
+### Delete a ticket (SuperAdmin only)
+DELETE {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/delete-ticket
+Authorization: Bearer {{superadmin.response.body.accessToken}}
 
-### Update a Resolve's state (state: NeedAssistance, Fixed, NotFixed)
-# Serviceman: updates their own Resolve. DepartamentLead: add "servicemanId" for one serviceman,
-# or leave it out to update every Resolve of their departement on the ticket.
-# The ticket is resolved when all its Resolves are Fixed (and reopened otherwise); departement counters follow.
+### Update a Resolve's state (state: InProgress, NeedAssistance, Fixed, NotFixed)
+# Serviceman: updates their own Resolve; InProgress also starts an unassigned ticket of their departement.
+# DepartamentLead: add "servicemanId" for one serviceman, or leave it out to update every Resolve of their
+# departement on the ticket. "hoursSpent" (total) and "note" are optional and apply to one serviceman.
+# The ticket is Resolved when all its Resolves are Fixed and goes back to InProgress otherwise.
 PATCH {{RitehTSBack_HostAddress}}/api/tickets/{{ticketId}}/update-state
 Authorization: Bearer {{serviceman.response.body.accessToken}}
 Content-Type: application/json
 
 {
-  "state": "Fixed"
+  "state": "Fixed",
+  "hoursSpent": 1.5,
+  "note": "Replaced the power supply."
 }
 ###
