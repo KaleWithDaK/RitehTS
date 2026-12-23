@@ -4,7 +4,8 @@ public enum UpdateResolveStateError
 {
     None,
     TicketNotFound,
-    NothingToUpdate
+    NothingToUpdate,
+    DetailsNeedOneServiceman
 }
 
 public sealed record UpdateResolveStateResult(TicketDto? Ticket, UpdateResolveStateError Error)

@@ -5,9 +5,10 @@ public enum AssignServicemanError
     None,
     TicketNotFound,
     TicketAlreadyResolved,
+    DeadlineInPast,
+    NotYourDepartement,
     ServicemanNotFound,
-    ServicemanNotInYourDepartement,
-    AlreadyAssigned
+    ServicemanNotInDepartement
 }
 
 public sealed record AssignServicemanResult(TicketDto? Ticket, AssignServicemanError Error)
