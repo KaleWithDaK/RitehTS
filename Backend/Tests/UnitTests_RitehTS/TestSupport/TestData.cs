@@ -51,7 +51,8 @@ internal static class TestData
         return role;
     }
 
-    public static Ticket NewTicket(User creator, string name = "Wi-Fi down", DateTime? createdAt = null, DateTime? resolvedAt = null) => new()
+    public static Ticket NewTicket(User creator, string name = "Wi-Fi down", DateTime? createdAt = null, DateTime? resolvedAt = null,
+        Departement? departement = null) => new()
     {
         TicketId = Guid.NewGuid(),
         UserId = creator.UserId,
@@ -59,7 +60,10 @@ internal static class TestData
         TicketName = name,
         TicketBody = $"Body of {name}",
         CreatedAt = createdAt ?? Now.UtcDateTime.AddHours(-3),
-        ResolvedAt = resolvedAt
+        ResolvedAt = resolvedAt,
+        Status = resolvedAt is null ? TicketStatus.Open : TicketStatus.Resolved,
+        DepartementId = departement?.DepartementId,
+        Departement = departement
     };
 
     public static Resolve AddResolve(

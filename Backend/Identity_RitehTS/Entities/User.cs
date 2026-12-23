@@ -8,6 +8,7 @@ public class User
     public string Username { get; set; } = null!;
     public DateTime CreatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
+    public SystemRole? SystemRole { get; set; }
 
     public ICollection<Role> Roles { get; set; } = [];
 }

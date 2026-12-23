@@ -17,6 +17,10 @@ internal sealed class TicketServiceFixture
 {
     public ITicketRepository Tickets { get; } = Substitute.For<ITicketRepository>();
     public IRoleRepository Roles { get; } = Substitute.For<IRoleRepository>();
+    public IUserRepository Users { get; } = Substitute.For<IUserRepository>();
+    public IDepartementRepository Departements { get; } = Substitute.For<IDepartementRepository>();
+    public ICategoryRepository Categories { get; } = Substitute.For<ICategoryRepository>();
+    public ILocationRepository Locations { get; } = Substitute.For<ILocationRepository>();
     public FakeTimeProvider Time { get; } = new(TestData.Now);
 
     public Departement It { get; } = TestData.NewDepartement("IT Support");
@@ -37,6 +41,11 @@ internal sealed class TicketServiceFixture
         // Anyone not configured below holds no role in any departement.
         Roles.GetDepartementIdsAsync(Arg.Any<Guid>(), Arg.Any<RoleType>(), Arg.Any<CancellationToken>())
             .Returns(new List<Guid>());
+        Roles.GetSystemRoleAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((SystemRole?)null);
+        Categories.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Category?)null);
+        Tickets.AssignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Resolve>>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+        Tickets.TryStartUnassignedAsync(Arg.Any<Resolve>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(true);
         Tickets.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Ticket?)null);
 
         ItServiceman1 = TestData.AddRole(TestData.NewUser("it_serviceman1"), It, RoleType.Serviceman);
@@ -51,7 +60,7 @@ internal sealed class TicketServiceFixture
         ServicemanIn(ElectricalServiceman.UserId, Electrical);
     }
 
-    public TicketService CreateSut() => new(Tickets, Roles, Time);
+    public TicketService CreateSut() => new(Tickets, Categories, Locations, Roles, Users, Departements, Time);
 
     public void LeadOf(User lead, params Departement[] departements) =>
         Roles.GetDepartementIdsAsync(lead.UserId, RoleType.DepartamentLead, Arg.Any<CancellationToken>())

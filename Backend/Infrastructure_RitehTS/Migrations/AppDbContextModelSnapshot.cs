@@ -114,6 +114,11 @@ namespace Infrastructure_RitehTS.Migrations
                         .HasColumnType("text")
                         .HasColumnName("Password");
 
+                    b.Property<string>("SystemRole")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("SystemRole");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -131,6 +136,58 @@ namespace Infrastructure_RitehTS.Migrations
                     b.ToTable("User", (string)null);
                 });
 
+            modelBuilder.Entity("Ticket_RitehTS.Entities.Category", b =>
+                {
+                    b.Property<Guid>("CategoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Category_ID");
+
+                    b.Property<string>("CategoryName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("CategoryName");
+
+                    b.Property<Guid?>("DepartementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("Departement_ID");
+
+                    b.Property<Guid?>("ParentCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ParentCategory_ID");
+
+                    b.HasKey("CategoryId");
+
+                    b.HasIndex("DepartementId");
+
+                    b.HasIndex("ParentCategoryId", "CategoryName")
+                        .IsUnique();
+
+                    b.ToTable("Category", (string)null);
+                });
+
+            modelBuilder.Entity("Ticket_RitehTS.Entities.Location", b =>
+                {
+                    b.Property<Guid>("LocationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Location_ID");
+
+                    b.Property<string>("LocationName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("LocationName");
+
+                    b.HasKey("LocationId");
+
+                    b.HasIndex("LocationName")
+                        .IsUnique();
+
+                    b.ToTable("Location", (string)null);
+                });
+
             modelBuilder.Entity("Ticket_RitehTS.Entities.Resolve", b =>
                 {
                     b.Property<Guid>("ResolveId")
@@ -138,15 +195,34 @@ namespace Infrastructure_RitehTS.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("Resolve_ID");
 
+                    b.Property<DateTime?>("Deadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("Deadline");
+
                     b.Property<Guid>("DepartementId")
                         .HasColumnType("uuid")
                         .HasColumnName("Departement_ID");
+
+                    b.Property<decimal?>("EstimatedHours")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("EstimatedHours");
+
+                    b.Property<decimal?>("HoursSpent")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("HoursSpent");
 
                     b.Property<string>("Importance")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("Importance");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("Note");
 
                     b.Property<string>("State")
                         .IsRequired()
@@ -179,13 +255,39 @@ namespace Infrastructure_RitehTS.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("Ticket_ID");
 
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("Category_ID");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("CreatedAt");
 
+                    b.Property<Guid?>("DepartementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("Departement_ID");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("Location_ID");
+
+                    b.Property<Guid?>("ParentTicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ParentTicket_ID");
+
+                    b.Property<Guid?>("ReportedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ReportedByUser_ID");
+
                     b.Property<DateTime?>("ResolvedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ResolvedAt");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("Status");
 
                     b.Property<string>("TicketBody")
                         .IsRequired()
@@ -204,7 +306,19 @@ namespace Infrastructure_RitehTS.Migrations
 
                     b.HasKey("TicketId");
 
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("DepartementId");
+
+                    b.HasIndex("LocationId");
+
+                    b.HasIndex("ParentTicketId");
+
+                    b.HasIndex("ReportedByUserId");
+
                     b.HasIndex("ResolvedAt");
+
+                    b.HasIndex("Status");
 
                     b.HasIndex("UserId");
 
@@ -230,6 +344,23 @@ namespace Infrastructure_RitehTS.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Ticket_RitehTS.Entities.Category", b =>
+                {
+                    b.HasOne("Identity_RitehTS.Entities.Departement", "Departement")
+                        .WithMany()
+                        .HasForeignKey("DepartementId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Ticket_RitehTS.Entities.Category", "ParentCategory")
+                        .WithMany()
+                        .HasForeignKey("ParentCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Departement");
+
+                    b.Navigation("ParentCategory");
+                });
+
             modelBuilder.Entity("Ticket_RitehTS.Entities.Resolve", b =>
                 {
                     b.HasOne("Ticket_RitehTS.Entities.Ticket", "Ticket")
@@ -252,11 +383,44 @@ namespace Infrastructure_RitehTS.Migrations
 
             modelBuilder.Entity("Ticket_RitehTS.Entities.Ticket", b =>
                 {
+                    b.HasOne("Ticket_RitehTS.Entities.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Identity_RitehTS.Entities.Departement", "Departement")
+                        .WithMany()
+                        .HasForeignKey("DepartementId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Ticket_RitehTS.Entities.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Ticket_RitehTS.Entities.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("ParentTicketId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Identity_RitehTS.Entities.User", "ReportedBy")
+                        .WithMany()
+                        .HasForeignKey("ReportedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Identity_RitehTS.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Departement");
+
+                    b.Navigation("Location");
+
+                    b.Navigation("ReportedBy");
 
                     b.Navigation("User");
                 });

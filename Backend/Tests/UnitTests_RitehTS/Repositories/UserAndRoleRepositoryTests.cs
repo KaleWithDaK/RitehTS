@@ -97,6 +97,33 @@ public sealed class UserAndRoleRepositoryTests
     }
 
     [TestMethod]
+    public async Task IsActiveAsync_OnlyForExistingUsersWhoAreNotDeleted()
+    {
+        await using var context = _db.NewContext();
+        var repository = new UserRepository(context);
+
+        Assert.IsTrue(await repository.IsActiveAsync(_serviceman.UserId));
+        Assert.IsFalse(await repository.IsActiveAsync(_deleted.UserId));
+        Assert.IsFalse(await repository.IsActiveAsync(Guid.NewGuid()));
+    }
+
+    [TestMethod]
+    public async Task GetSystemRoleAsync_IgnoresSoftDeletedUsers()
+    {
+        var admin = TestData.NewUser("admin");
+        admin.SystemRole = SystemRole.SuperAdmin;
+        var formerAdmin = TestData.NewUser("former_admin", deletedAt: TestData.Now.UtcDateTime);
+        formerAdmin.SystemRole = SystemRole.SuperAdmin;
+        _db.Seed(db => db.Users.AddRange(admin, formerAdmin));
+        await using var context = _db.NewContext();
+        var repository = new RoleRepository(context);
+
+        Assert.AreEqual(SystemRole.SuperAdmin, await repository.GetSystemRoleAsync(admin.UserId));
+        Assert.IsNull(await repository.GetSystemRoleAsync(_serviceman.UserId));
+        Assert.IsNull(await repository.GetSystemRoleAsync(formerAdmin.UserId));
+    }
+
+    [TestMethod]
     public async Task GetDepartementIdsAsync_SoftDeletedUser_ReturnsNothing()
     {
         await using var context = _db.NewContext();

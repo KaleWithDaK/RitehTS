@@ -18,6 +18,9 @@ public sealed class UserRepository(AppDbContext db) : IUserRepository
     public Task<bool> UsernameExistsAsync(string username, CancellationToken ct = default) =>
         db.Users.AnyAsync(u => u.Username.ToLower() == username.ToLower(), ct);
 
+    public Task<bool> IsActiveAsync(Guid userId, CancellationToken ct = default) =>
+        db.Users.AnyAsync(u => u.UserId == userId && u.DeletedAt == null, ct);
+
     public void Add(User user) => db.Users.Add(user);
 
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);

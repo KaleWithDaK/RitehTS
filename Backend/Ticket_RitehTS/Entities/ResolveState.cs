@@ -4,5 +4,6 @@ public enum ResolveState
 {
     NeedAssistance,
     Fixed,
-    NotFixed
+    NotFixed,
+    InProgress
 }

@@ -93,26 +93,77 @@ public sealed class RequestValidationTests
     [DataRow(10, 0, false, DisplayName = "Empty body is rejected")]
     public void CreateTicketRequest_Lengths_AreLimited(int nameLength, int bodyLength, bool expectedValid)
     {
-        var request = new CreateTicketRequest { TicketName = new string('n', nameLength), TicketBody = new string('b', bodyLength) };
+        var request = new CreateTicketRequest
+        {
+            TicketName = new string('n', nameLength), TicketBody = new string('b', bodyLength), CategoryId = Guid.NewGuid()
+        };
 
         Assert.AreEqual(expectedValid, InvalidMembers(request).Length == 0);
     }
 
     [TestMethod]
+    [DataRow(true, false, true, DisplayName = "Category only")]
+    [DataRow(false, true, true, DisplayName = "Departement only")]
+    [DataRow(true, true, false, DisplayName = "Both are rejected")]
+    [DataRow(false, false, false, DisplayName = "Neither is rejected")]
+    public void CreateTicketRequest_NeedsEitherCategoryOrDepartement(bool category, bool departement, bool expectedValid)
+    {
+        var request = new CreateTicketRequest
+        {
+            TicketName = "Name", TicketBody = "Body",
+            CategoryId = category ? Guid.NewGuid() : null, DepartementId = departement ? Guid.NewGuid() : null
+        };
+
+        Assert.AreEqual(expectedValid, InvalidMembers(request).Length == 0);
+    }
+
+    [TestMethod]
+    [DataRow(1, 1, true, DisplayName = "Smallest page")]
+    [DataRow(1, 100, true, DisplayName = "Largest page")]
+    [DataRow(0, 20, false, DisplayName = "Pages start at 1")]
+    [DataRow(1, 0, false, DisplayName = "Empty page is rejected")]
+    [DataRow(1, 101, false, DisplayName = "More than 100 per page is rejected")]
+    public void GetTicketsRequest_Paging_IsLimited(int page, int pageSize, bool expectedValid)
+    {
+        Assert.AreEqual(expectedValid, InvalidMembers(new GetTicketsRequest { Page = page, PageSize = pageSize }).Length == 0);
+    }
+
+    [TestMethod]
+    public void AssignServicemanRequest_NobodyOrNoTime_IsRejected()
+    {
+        var invalid = InvalidMembers(new AssignServicemanRequest { ServicemanIds = [], Importance = Importance.Urgent, EstimatedHours = 0 });
+
+        CollectionAssert.AreEquivalent(
+            new[] { nameof(AssignServicemanRequest.ServicemanIds), nameof(AssignServicemanRequest.EstimatedHours) }, invalid);
+    }
+
+    [TestMethod]
+    public void UpdateResolveStateRequest_NegativeHoursAndLongNote_AreRejected()
+    {
+        var invalid = InvalidMembers(new UpdateResolveStateRequest
+        {
+            State = ResolveState.Fixed, HoursSpent = -1, Note = new string('n', 2001)
+        });
+
+        CollectionAssert.AreEquivalent(
+            new[] { nameof(UpdateResolveStateRequest.HoursSpent), nameof(UpdateResolveStateRequest.Note) }, invalid);
+    }
+
+    [TestMethod]
     public void AssignServicemanRequest_BothValuesPresent_HasNoErrors()
     {
-        var request = new AssignServicemanRequest { ServicemanId = Guid.NewGuid(), Importance = Importance.NotUrgent };
+        var request = new AssignServicemanRequest { ServicemanIds = [Guid.NewGuid()], Importance = Importance.NotUrgent };
 
         Assert.IsEmpty(InvalidMembers(request));
     }
 
     [TestMethod]
-    public void AssignServicemanRequest_MissingValues_ReportsServicemanIdAndImportance()
+    public void AssignServicemanRequest_MissingValues_ReportsServicemanIdsAndImportance()
     {
         var invalid = InvalidMembers(new AssignServicemanRequest());
 
         CollectionAssert.AreEquivalent(
-            new[] { nameof(AssignServicemanRequest.ServicemanId), nameof(AssignServicemanRequest.Importance) }, invalid);
+            new[] { nameof(AssignServicemanRequest.ServicemanIds), nameof(AssignServicemanRequest.Importance) }, invalid);
     }
 
     [TestMethod]
